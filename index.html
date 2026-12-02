@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CYD Studio · editor visual de librojuegos</title>
+
+<!-- Tipografías retro (si no hay internet, cae a la monoespaciada del sistema) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="css/estilos.css?v=movil5">
+<link rel="icon" href="logo.svg">
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ================= CABECERA ================= -->
+  <header id="cabecera">
+    <h1 title="CYD Studio">
+      <img src="logo.svg" alt="" onerror="this.style.display='none'">
+      CYD<span class="h1-punto">·</span>STUDIO
+    </h1>
+<span class="subtitulo">
+  <a href="https://cronomantic.itch.io/choose-your-destiny"
+     target="_blank"
+     rel="noopener noreferrer"
+     style="color: #55C7FF; text-decoration: underline; font-weight: bold;">
+    Editor visual para Choose Your Destiny, el motor de Cronomantic
+  </a>
+</span>
+
+    <input id="titulo-juego" class="retro-input titulo-juego" type="text"
+           placeholder="Nombre del juego" aria-label="Nombre del librojuego" spellcheck="false">
+
+    <!-- solo en móvil: abre/cierra la botonera de la cabecera -->
+    <button id="btn-menu" class="retro-btn" type="button" aria-expanded="false"
+            aria-controls="cabecera-derecha" title="Menú">☰</button>
+
+    <div id="cabecera-derecha" class="cabecera-derecha">
+      <button id="chip-estado" class="retro-btn" type="button"
+              title="Diagnóstico del librojuego: abre la pestaña Validación">✓ OK</button>
+      <span class="sep-v" aria-hidden="true"></span>
+      <button id="btn-undo" class="retro-btn" type="button" title="Deshacer (Ctrl+Z)">↶</button>
+      <button id="btn-redo" class="retro-btn" type="button" title="Rehacer (Ctrl+Y)">↷</button>
+      <span class="sep-v" aria-hidden="true"></span>
+      <button id="btn-nuevo" class="retro-btn" type="button" title="Empezar un proyecto vacío">▢ Nuevo</button>
+      <button id="btn-ejemplo" class="retro-btn" type="button" title="Cargar la micro-aventura de ejemplo">▣ Ejemplo</button>
+      <button id="btn-cargar" class="retro-btn" type="button" title="Abrir un archivo .cyd guardado y seguir editando donde lo dejaste">⇪ Cargar</button>
+      <input id="fichero-cyd" type="file" accept=".cyd,.txt,.json,text/plain,application/json" hidden>
+      <button id="btn-imagenes" class="retro-btn" type="button" title="Imágenes .scr del proyecto (PICTURE n)">▤ Imágenes</button>
+      <button id="btn-json" class="retro-btn" type="button" title="Guardar el proyecto completo (escenas, posiciones e imágenes) como .json para seguir otro día">⇩ Guardar .json</button>
+      <button id="btn-export" class="retro-btn retro-btn--primary" type="button" title="Descargar el .cyd para el compilador (un .zip con IMAGES/ si el proyecto tiene imágenes)">⇩ Export .cyd</button>
+    </div>
+  </header>
+
+  <!-- ================= CUERPO ================= -->
+  <div id="cuerpo" data-movil="grafo">
+
+    <!-- columna izquierda: grafo arriba + herramientas abajo -->
+    <div id="cuerpo-izquierda">
+
+    <!-- zona de trabajo: grafo -->
+    <div id="zona-trabajo">
+      <main id="panel-grafo" aria-label="Grafo de escenas">
+        <div id="grafo-viewport">
+          <div id="grafo-mundo">
+            <svg id="grafo-svg" aria-hidden="true">
+              <defs id="grafo-flechas"></defs>
+              <g id="grafo-aristas" transform="translate(10000,10000)"></g>
+              <g id="grafo-temporal" transform="translate(10000,10000)"></g>
+            </svg>
+            <!-- las tarjetas de escena se crean aquí -->
+          </div>
+          <div id="grafo-controles" role="group" aria-label="Controles del grafo">
+            <button id="grafo-mas" type="button" title="Acercar">+</button>
+            <button id="grafo-menos" type="button" title="Alejar">−</button>
+            <button id="grafo-fit" type="button" title="Encajar todo en pantalla">⤢</button>
+          </div>
+          <div id="grafo-botones">
+            <button id="btn-organizar" class="retro-btn" type="button"
+                    title="Reordena todas las escenas por niveles desde la inicial">⌗ Organizar</button>
+            <button id="btn-mas-escena" class="retro-btn retro-btn--accent" type="button"
+                    title="Crea una escena nueva (también: doble clic en el fondo del grafo)">+ Escena</button>
+          </div>
+          <button id="grafo-leyenda-btn" class="retro-mini" type="button"
+                  title="Mostrar la leyenda de las líneas del grafo">? leyenda</button>
+          <div id="grafo-leyenda" data-testid="leyenda-grafo" hidden>
+            <p class="leyenda-titulo">LINEAS DEL GRAFO
+              <button id="grafo-leyenda-x" class="retro-mini" type="button"
+                      title="Ocultar la leyenda (vuelve con el botón '? leyenda')">✕</button>
+            </p>
+            <p class="leyenda-linea"><span class="leyenda-muestra" id="leyenda-colores"></span>
+              <span><strong>Opción N</strong>: color = nº de opción (1 cian, 2 amarillo, 3 magenta…)</span></p>
+            <p class="leyenda-linea"><span class="leyenda-trazo" style="border-color:#e8e3d5"></span>
+              <span><strong>OPCIÓN → #Dest</strong>: opción escrita dentro del texto</span></p>
+            <p class="leyenda-linea"><span class="leyenda-trazo punteada" style="border-color:#9a917d"></span>
+              <span><strong>GOTO → #Dest</strong>: salto automático del texto, sin elección</span></p>
+            <p class="leyenda-linea"><span class="leyenda-trazo punteada" style="border-color:#ff4444"></span>
+              <span><strong class="rojo">✖ #Dest</strong>: enlace roto, el destino no existe</span></p>
+            <p class="leyenda-pie">
+              <strong>Arrastra el círculo de color de una opción</strong> hasta otra escena para
+              enlazarla, o suéltalo en el vacío: crea una escena nueva ya enlazada. Arrastra una
+              línea para recablearla. Clic en una línea → abre su opción. Doble clic en el fondo
+              = nueva escena. Rueda o Ctrl+rueda = zoom; trackpad o arrastrar el fondo = mover.
+              Con una escena seleccionada: Supr = borrar, Ctrl+D = duplicar.
+            </p>
+          </div>
+          <div id="grafo-vacio" hidden>
+            <div class="retro-panel vacio-caja">
+              <p class="vacio-titulo">LIENZO VACIO</p>
+              <p>Pulsa <strong>+ Escena</strong> para crear tu primer parrafo, o carga el ejemplo
+                 con la botonera superior.</p>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- separador vertical arrastrable entre el grafo y las herramientas -->
+    <div id="splitter-y" class="retro-splitter retro-splitter-y" aria-hidden="true"></div>
+
+    <!-- herramientas inferiores: SIEMPRE con su barra de pestañas visible -->
+    <section id="panel-herramientas" aria-label="Herramientas">
+      <div id="barra-pestanas" role="tablist">
+        <button class="pestana" data-tab="simulador" role="tab" type="button">▶ Simulador</button>
+        <button class="pestana" data-tab="validacion" role="tab" type="button">✎ Validación<span id="pestana-validacion-n" class="pestana-n" hidden></span></button>
+        <button class="pestana" data-tab="compilar" role="tab" type="button">⚙ Compilar</button>
+        <button class="pestana" data-tab="chuleta" role="tab" type="button">? Chuleta CYD</button>
+        <button id="btn-plegar" class="retro-mini plegar" type="button"
+                title="Plegar el panel (las pestañas siguen visibles aquí abajo)">▾ plegar</button>
+      </div>
+      <div id="contenido-pestanas">
+        <div class="panel-tab" data-panel="simulador">
+          <div id="simulador" class="simulador">
+            <div id="sim-area" class="sim-area">
+              <div id="sim-tv" class="sim-tv scanlines">
+                <canvas id="sim-canvas" width="640" height="480"
+                        aria-label="Pantalla del simulador ZX Spectrum"></canvas>
+                <div class="sim-vineta" aria-hidden="true"></div>
+              </div>
+            </div>
+            <div class="sim-controles">
+              <div class="sim-fila">
+                <button id="sim-ejecutar" class="retro-btn retro-btn--accent" type="button">▶ Ejecutar</button>
+                <button id="sim-parar" class="retro-btn" type="button" disabled>■ Parar</button>
+                <label class="sim-velocidad">Velocidad
+                  <select id="sim-velocidad" class="retro-input select-vel">
+                    <option value="1">x1 real</option>
+                    <option value="2">x2</option>
+                    <option value="4">x4</option>
+                    <option value="10">x10 (turbo)</option>
+                  </select>
+                </label>
+              </div>
+              <div id="sim-estado" class="sim-estado" role="status">Parado. Pulsa EJECUTAR o ▶ Probar desde aquí en una escena.</div>
+              <div id="sim-opciones" class="sim-opciones"></div>
+              <div class="sim-nota">
+                El simulador ejecuta el mismo código que se exporta al .cyd sobre una pantalla de
+                Spectrum (256x192, con la fuente de 6 píxeles del propio motor y sus caracteres
+                españoles, ajuste de línea por palabras, 50 fps, FLASH/BRIGHT, MARGINS, BLIT, PAGEPAUSE,
+                TYPERATE): variables de un byte con DECLARE, SET/LET, IF/ELSEIF/ELSE, WHILE, DO/UNTIL,
+                FOR/NEXT, GOSUB/RETURN y menús OPTION/CHOOSE. No simula sonido, atributos, arrays ni
+                SELECT (el .cyd los conserva y el compilador real sí los ejecuta).
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-tab" data-panel="validacion">
+          <div id="validacion" class="validacion"></div>
+        </div>
+
+        <div class="panel-tab" data-panel="chuleta">
+          <div id="chuleta" class="chuleta"></div>
+        </div>
+
+        <div class="panel-tab" data-panel="compilar">
+          <div id="compilar-raiz" class="compilar-raiz"></div>
+        </div>
+      </div>
+    </section>
+
+    </div>
+
+    <!-- separador arrastrable entre la columna izquierda y el panel de escenas -->
+    <div id="splitter-x" class="retro-splitter retro-splitter-x" aria-hidden="true"></div>
+
+    <!-- panel de escena: columna derecha, ahora llega hasta abajo -->
+    <aside id="panel-escena" aria-label="Editor de escena">
+      <!-- lo rellena js/escena.js -->
+      <div id="escena-raiz" class="escena-raiz"></div>
+    </aside>
+  </div>
+
+  <!-- ================= NAVEGACIÓN MÓVIL (solo pantallas estrechas) ================= -->
+  <nav id="nav-movil" aria-label="Paneles">
+    <!-- &#xFE0E;: fuerza el glifo de texto (sin él, algunos móviles pintan un emoji en color) -->
+    <button type="button" data-movil="grafo" class="activa" aria-label="Grafo" title="Grafo">◈&#xFE0E;</button>
+    <button type="button" data-movil="escena" aria-label="Escena" title="Escena">✎&#xFE0E;</button>
+    <button type="button" data-movil="herramientas" aria-label="Herramientas" title="Herramientas">⚒&#xFE0E;</button>
+  </nav>
+
+  <!-- ================= STATUS BAR ================= -->
+  <footer id="status-bar" role="status" aria-live="polite">
+    <span class="status-item" id="status-version">CYD Studio</span>
+    <span class="status-sep" aria-hidden="true">·</span>
+    <span class="status-item" id="status-proyecto">Sin proyecto</span>
+    <span class="status-sep" aria-hidden="true">·</span>
+    <span class="status-item" id="status-escenas">0 escenas</span>
+    <span class="status-spacer"></span>
+    <span class="status-item" id="status-mensaje">Made with ❤️ by Tranqui69</span>
+  </footer>
+
+  <!-- ================= DIÁLOGO MODAL ================= -->
+  <div id="modal" hidden>
+    <div class="modal-fondo"></div>
+    <div class="modal-caja retro-panel" role="alertdialog" aria-modal="true">
+      <p id="modal-titulo" class="modal-titulo"></p>
+      <p id="modal-texto" class="modal-texto"></p>
+      <div class="modal-botones">
+        <button id="modal-cancelar" class="retro-btn" type="button">Cancelar</button>
+        <button id="modal-aceptar" class="retro-btn retro-btn--accent" type="button">Aceptar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AVISOS (toasts) ================= -->
+  <div id="toasts" aria-live="polite"></div>
+
+</div>
+
+<!-- Núcleo del lenguaje CYD en JS puro (intérprete, parser, validador, pantalla ZX) -->
+<script src="js/cyd-nucleo.js"></script>
+<!-- Interfaz: cada fichero registra su módulo en window.CYDUI -->
+<script src="js/app.js?v=movil1"></script>
+<script src="js/grafo.js?v=movil1"></script>
+<script src="js/escena.js"></script>
+<script src="js/simulador.js"></script>
+<script src="js/paneles.js"></script>
+<script src="js/compilar.js"></script>
+<script src="js/imagenes.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded', function() { CYDUI.App.arrancar(); });
+</script>
+</body>
+</html>
